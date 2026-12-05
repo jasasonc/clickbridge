@@ -107,17 +107,21 @@ shift down), `--no-reset`, `--reset-after SEC`, `-v`.
 ## Daily unlock for Click v2
 
 Other tools report that the Click v2 firmware needs an unlock from the Zwift
-app about once a day. clickbridge was tested on several days with no Zwift app
-installed, and both units worked for full rides.
+app about once a day. That does not happen. Two units ran for hours with
+clickbridge, through many full rides, and the Zwift app was never opened on
+any machine.
 
-If a unit still stops after about 1 minute:
+The "stops after about 1 minute" reports come from the frames a Click v2 sends
+by itself every few seconds (`FF 05 00 FA 05` and `FF 05 00 EA 05`, the unit's
+MAC as ASCII plus battery readings). They are normal telemetry, not a lock.
+clickbridge used to read them as "device stopped" and answer with RESET, so
+the unit restarted about once a minute. clickbridge now logs these frames as
+telemetry and leaves the unit alone.
 
-- clickbridge sends RESET. The unit restarts and works for another short time.
-- If the unit hides its Zwift service, clickbridge logs `LOCKED` and tries
-  again every 30 s.
-
-To fix the problem, connect each unit once in the Zwift app on a phone or on
-Windows. Please open an issue if this happens to you.
+The RESET machinery is still in the code. If a unit really stops answering,
+clickbridge sends RESET and retries; if the unit hides its Zwift service,
+clickbridge logs `LOCKED` and tries again every 30 s. Please open an issue
+with a log if you ever see that.
 
 ## Credits
 

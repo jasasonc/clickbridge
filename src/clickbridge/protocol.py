@@ -20,11 +20,16 @@ FF04_START = bytes([0xFF, 0x04, 0x00])
 OP_RESET = 0x18
 OP_CONTROLLER = 0x23
 OP_EMPTY = 0x15
-# The device says "I stopped talking" (needs a new unlock window).
-STOPPED_PREFIXES = (
+# Frames the device sends on its own every few seconds (MAC as ASCII, battery TLVs). They are
+# NOT a "stopped" signal; treating them as one causes an endless RESET/disconnect loop.
+TELEMETRY_PREFIXES = (
     bytes([0xFF, 0x05, 0x00, 0xEA, 0x05]),
     bytes([0xFF, 0x05, 0x00, 0xFA, 0x05]),
 )
+
+# The device says "I stopped talking" (needs a new unlock window).
+# Observed in the field: never. Kept empty until a real locked frame is known; see the PR.
+STOPPED_PREFIXES: tuple[bytes, ...] = ()
 
 # A bit that is 0 means pressed. The idle frame is 23 08 FF FF FF FF 0F.
 BUTTON_BITS = {
