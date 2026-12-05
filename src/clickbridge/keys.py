@@ -186,6 +186,15 @@ def evdev_name(key: str) -> str:
     return "KEY_" + key.upper()
 
 
+def uinput_key_codes() -> list[int]:
+    """Every real KEY_ code. evdev also exports the pseudo-codes KEY_RESERVED, KEY_MAX and
+    KEY_CNT in the same namespace; UI_SET_KEYBIT rejects KEY_CNT with EINVAL, so they are
+    filtered out."""
+    from evdev import ecodes as e
+
+    return [v for k, v in vars(e).items() if k.startswith("KEY_") and isinstance(v, int) and 0 < v < e.KEY_MAX]
+
+
 class UinputBackend(Backend):
     """Virtual keyboard through /dev/uinput (python-evdev). Works on any
     display server. Keys go to the focused window."""
@@ -209,8 +218,7 @@ class UinputBackend(Backend):
             from evdev import UInput
             from evdev import ecodes as e
 
-            codes = [v for k, v in vars(e).items() if k.startswith("KEY_") and isinstance(v, int)]
-            self._ui = UInput({e.EV_KEY: codes}, name="clickbridge")
+            self._ui = UInput({e.EV_KEY: uinput_key_codes()}, name="clickbridge")
         return self._ui
 
     async def send(self, key: str) -> bool:
