@@ -102,7 +102,8 @@ to see the result.
 Key names are X keysym names: `k`, `Left`, `F5`, `space`.
 
 Other options: `--window REGEX`, `--hold-ms N`, `--right-only` (B becomes
-shift down), `--no-reset`, `--reset-after SEC`, `-v`.
+shift down), `--auto-right-only` (the right B becomes shift down only while the
+left unit is not connected), `--no-reset`, `--reset-after SEC`, `-v`.
 
 ## Daily unlock for Click v2
 

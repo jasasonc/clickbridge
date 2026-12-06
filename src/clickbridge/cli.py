@@ -28,6 +28,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--map", action="append", default=[], metavar="BUTTON=key",
                    help="override one key, for example NAV_UP=u; BUTTON= (empty) unmaps")  # fmt: skip
     p.add_argument("--right-only", action="store_true", help="B on the right unit becomes shift down")
+    p.add_argument("--auto-right-only", action="store_true",
+                   help="B on the right unit becomes shift down while the left unit is not connected")
     p.add_argument("--no-ff04", dest="ff04", action="store_false", help="skip the FF 04 00 start frame")
     p.add_argument("--no-reset", dest="reset", action="store_false", help="do not RESET a unit that goes quiet")
     p.add_argument("--reset-after", type=float, metavar="SEC", help="also RESET every SEC seconds (default: off)")
@@ -71,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         ff04=args.ff04,
         reset=args.reset,
         reset_after=args.reset_after or opts_cfg.get("reset_after", 0.0),
+        auto_right_only=args.auto_right_only,
     )
     bridge = Bridge(opts, keymap, keys, backend_name)
     loop = asyncio.new_event_loop()

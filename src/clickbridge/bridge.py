@@ -12,6 +12,7 @@ from bleak.backends.scanner import AdvertisementData
 
 from . import __version__
 from .debounce import Debouncer
+from .keymap import RIGHT_ONLY_KEY
 from .keys import KeySender
 from .protocol import (
     CH_ASYNC,
@@ -47,6 +48,7 @@ class Options:
     reset_after: float = 0.0
     left: bool = True
     right: bool = True
+    auto_right_only: bool = False
 
 
 class Unit:
@@ -58,6 +60,7 @@ class Unit:
         self.advert = asyncio.Event()
         self.debounce = Debouncer()
         self.stopped = asyncio.Event()
+        self.connected = False
         self.tag = f"[{side}]"
 
     def note_advert(self, dev: BLEDevice, ad: AdvertisementData) -> None:
@@ -123,6 +126,7 @@ class Unit:
             rx = ch[CH_SYNC_RX]
             await client.write_gatt_char(rx, HANDSHAKE_V2, response=False)
             log.info("%s sent RideOn handshake", self.tag)
+            self.connected = True
             if opts.ff04:
                 await asyncio.sleep(0.3)
                 await client.write_gatt_char(rx, FF04_START, response=False)
@@ -144,6 +148,7 @@ class Unit:
                     break
             return "ok"
         finally:
+            self.connected = False
             try:
                 await client.disconnect()
             except Exception:  # noqa: BLE001
@@ -182,7 +187,7 @@ class Unit:
                 self.tag, button_map, sorted(names) or "-", unknown, hexs(raw),
             )  # fmt: skip
         for name in self.debounce.update(names, time.monotonic()):
-            key = self.b.keymap.get(name)
+            key = self.b.key_for(self.side, name)
             if not key:
                 log.info("%s %s pressed (no key mapped)", self.tag, name)
                 continue
@@ -197,6 +202,15 @@ class Bridge:
         self.backend_name = backend_name
         sides = [s for s, on in (("left", opts.left), ("right", opts.right)) if on]
         self.units = {s: Unit(s, self) for s in sides}
+
+    def key_for(self, side: str, name: str) -> str | None:
+        """Key for a button. With auto_right_only, right B becomes shift down
+        while the left unit is not connected."""
+        if self.opts.auto_right_only and side == "right" and name == "B":
+            left = self.units.get("left")
+            if left is None or not left.connected:
+                return RIGHT_ONLY_KEY
+        return self.keymap.get(name)
 
     def on_advert(self, dev: BLEDevice, ad: AdvertisementData) -> None:
         mfr = ad.manufacturer_data.get(ZWIFT_MFR_ID)
