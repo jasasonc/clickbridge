@@ -29,6 +29,7 @@ from .protocol import (
     STOPPED_PREFIXES,
     SVC_CUSTOM,
     SVC_RIDE,
+    TELEMETRY_PREFIXES,
     UNIT_BUTTONS,
     ZWIFT_MFR_ID,
     button_map_from_frame,
@@ -136,11 +137,13 @@ class Unit:
                     await asyncio.wait_for(self.stopped.wait(), 1.0)
                 except asyncio.TimeoutError:
                     pass
-                if self.stopped.is_set() and opts.reset:
-                    log.warning("%s device went quiet (needs unlock); sending RESET for another window", self.tag)
-                    await client.write_gatt_char(rx, bytes([OP_RESET]), response=False)
-                    await asyncio.sleep(1.0)
-                    break
+                if self.stopped.is_set():
+                    self.stopped.clear()  # without this, --no-reset spins at 100 % CPU
+                    if opts.reset:
+                        log.warning("%s device went quiet (needs unlock); sending RESET for another window", self.tag)
+                        await client.write_gatt_char(rx, bytes([OP_RESET]), response=False)
+                        await asyncio.sleep(1.0)
+                        break
                 if opts.reset_after and opts.reset and time.monotonic() - t0 > opts.reset_after:
                     log.info("%s periodic RESET after %ss", self.tag, opts.reset_after)
                     await client.write_gatt_char(rx, bytes([OP_RESET]), response=False)
@@ -160,6 +163,9 @@ class Unit:
             return
         if d.startswith(RIDE_ON):
             log.info("%s %s RideOn reply: %s", self.tag, via, hexs(d))
+            return
+        if any(d.startswith(p) for p in TELEMETRY_PREFIXES):
+            log.debug("%s %s telemetry: %s", self.tag, via, hexs(d))
             return
         if any(d.startswith(p) for p in STOPPED_PREFIXES):
             log.warning("%s %s device-stopped message: %s", self.tag, via, hexs(d))

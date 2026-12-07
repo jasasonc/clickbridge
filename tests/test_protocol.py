@@ -1,6 +1,8 @@
 import pytest
 
 from clickbridge.protocol import (
+    STOPPED_PREFIXES,
+    TELEMETRY_PREFIXES,
     UNIT_BUTTONS,
     button_map_from_frame,
     decode_frame,
@@ -54,3 +56,20 @@ def test_truncated_varint_rejected():
 
 def test_pb_fields_basic():
     assert pb_fields(bytes([0x08, 0x96, 0x01]))[1] == [150]
+
+
+# The two periodic frames a Click v2 sends on its own, captured from the live log.
+TELEMETRY_FRAMES = [
+    bytes.fromhex("ff0500fa05180a0c383835343642463333383137205a2864309c1638bf16"),
+    bytes.fromhex("ff0500ea05190a0c3838353436424633333831371000188407200228013000"),
+]
+
+
+@pytest.mark.parametrize("frame", TELEMETRY_FRAMES)
+def test_periodic_frames_are_not_report_stopped(frame):
+    assert not any(frame.startswith(p) for p in STOPPED_PREFIXES)
+
+
+@pytest.mark.parametrize("frame", TELEMETRY_FRAMES)
+def test_periodic_frames_are_recognised_as_telemetry(frame):
+    assert any(frame.startswith(p) for p in TELEMETRY_PREFIXES)
